@@ -1,63 +1,54 @@
-#  Gemma labs
+# Gemma Labs
 
-This repo shows several labs on Gemma 3:
+This repository contains hands-on labs for **Gemma 4** (as well as earlier Gemma models, PaliGemma, and Google Cloud Gemini Platform deployments):
 
-* **Inference Gemma 3-4B-IT** using Hugging Face libraries.
-* **Inference Gemma 3-4B-IT and 3n-E4B-IT** using unloth library.
-* **Fine-tune Gemma 1-7B** (8.54B parameters), using a `g2-standard-12` machine type with 1xL4 NVidia GPU in **Vertex AI Training**. The model is 4-bit quantized using [NF4](https://arxiv.org/abs/2305.14314) (QLoRA).
+* **Local Inference (`inference-local/`)**:
+  * [inference_gemma4_unsloth.ipynb](inference-local/inference_gemma4_unsloth.ipynb): Multimodal inference (text, image, and audio) with **Gemma 4-E4B-IT** (4-bit quantized) using Unsloth.
+* **Local Fine-tuning (`tuning-local/`)**:
+  * [qlora_gemma4_unsloth.ipynb](tuning-local/qlora_gemma4_unsloth.ipynb): QLoRA fine-tuning of **Gemma 4-E2B-IT** on `mlabonne/FineTome-100k` using Unsloth.
+* **Cloud Run GPU Inference (`inference-cloudrun-gpu/`)**:
+  * [Dockerfile](inference-cloudrun-gpu/Dockerfile): Serving Gemma with Ollama on **Cloud Run** with an NVIDIA L4 GPU.
+* **PaliGemma (`inference-paligemma/`)**:
+  * [Segmentation_and_Detection_with_PaliGemma.ipynb](inference-paligemma/Segmentation_and_Detection_with_PaliGemma.ipynb): Object detection and segmentation with **PaliGemma**.
+* **Gemini Platform Training (`tuning-vertexai/`)**:
+  * [custom_training.py](tuning-vertexai/custom_training.py), [trainer.py](tuning-vertexai/trainer.py), [Dockerfile](tuning-vertexai/Dockerfile): Fine-tuning **Gemma 1-7B** (8.54B parameters) with 4-bit [NF4](https://arxiv.org/abs/2305.14314) QLoRA on a `g2-standard-12` (1x NVIDIA L4 GPU) in **Vertex AI Training**.
+* **Archive (`archive/`)**:
+  * Previous labs and scripts for Gemma 1, CodeGemma, Gemma 2, Gemma 3, and Gemma 3n.
 
 
-## The model: Gemma 3
+## The model: Gemma 4
 
-[Gemma 3](https://www.kaggle.com/models/google/gemma-3) is a family of lightweight, state-of-the-art open models from Google, built from the same research and technology used to create the Gemini models. It's released with a [free license for commercial and educational use](https://ai.google.dev/gemma/terms).
+[Gemma 4](https://ai.google.dev/gemma) is Google DeepMind's family of lightweight, state-of-the-art open-weight multimodal models built from the same research and technology used to create the Gemini models. Gemma 4 is released under the permissive **Apache 2.0 license**.
 
-Gemma model family are multimodal, decoder-only large language models, multilingual, with open weights, pre-trained variants, and instruction-tuned variants. Gemma models are well-suited for a variety of text generation tasks, including question answering, summarization, and reasoning. Their relatively small size makes it possible to deploy them in environments with limited resources such as a laptop, desktop or your own cloud infrastructure, democratizing access to state of the art AI models and helping foster innovation for everyone.
+Gemma 4 models are engineered for high intelligence-per-parameter efficiency, advanced multi-step reasoning, agentic workflows (native system prompts, function calling, and structured JSON output), coding, and multilingual support across **over 140 languages**.
 
-Gemma 3n is a version of Gemma 3 optimized for devices like phones, laptops, and tablets. This model includes innovations in parameter-efficient processing, including **Per-Layer Embedding (PLE) parameter caching** and a **MatFormer model architecture** that provides the flexibility to reduce compute and memory requirements. These models feature audio input handling, as well as text and visual data. These models were trained with data in **over 140 languages**.
-
-Gemma 3n models use selective parameter activation technology to reduce resource requirements. This technique allows the models to operate at an effective size of 2B and 4B parameters, which is lower than the total number of parameters they contain. For more information on
+Key capabilities:
+* **Multimodal**: Native support for text and variable-resolution image/video inputs across all variants, plus **native audio input** on E2B, E4B, and 12B.
+* **Configurable Reasoning**: Built-in thinking mode (`enable_thinking` / `<|think|>`) for step-by-step reasoning before generating the final answer.
+* **Long Context & Hybrid Attention**: Interleaved local sliding-window and global attention with Proportional RoPE (p-RoPE), supporting **128K** context on edge models and **256K** on larger models.
+* **Edge & Local Efficiency**: Per-Layer Embeddings (PLE) on edge variants, Quantization-Aware Training (QAT) checkpoints, and Multi-Token Prediction (MTP) support.
 
 Available sizes:
 
-* Gemma 3-270M (text only)	
-* Gemma 3-1B (text only)	
-* Gemma 3-4B	
-* Gemma 3-12B	
-* Gemma 3-27B
-* gemma 3n-E2B (5B parameters)
-* gemma 3n-E4B (8B parameters)
+* **Gemma 4 E2B** (~2.3B active / ~5.1B total incl. PLE, 128K context — text, image, video, audio)
+* **Gemma 4 E4B** (~4B effective, 128K context — text, image, video, audio)
+* **Gemma 4 12B** (Dense, 256K context — text, image, video, audio)
+* **Gemma 4 26B A4B** (Mixture-of-Experts, 25.2B total / 3.8B active, 256K context — text, image, video)
+* **Gemma 4 31B** (Dense, 256K context — text, image, video)
 
-Model card for Gemma 3 [here](https://ai.google.dev/gemma/docs/core/model_card_3) and paper [here](https://arxiv.org/abs/2503.19786). 
-
-Model card for Gemma 3n [here](https://ai.google.dev/gemma/docs/gemma-3n/model_card).
-
-
-## Fine-tuning Gemma 1-7B on Vertex AI Training with QLoRA
-
-The dataset [Abirate/english_quotes](https://huggingface.co/datasets/Abirate/english_quotes) is a dataset of all the quotes retrieved from goodreads quotes. This dataset can be used for multi-label text classification and text generation. The content of each quote is in English and concerns the domain of datasets for NLP and beyond.
-
-Gemma [prompt format](https://ai.google.dev/gemma/docs/formatting) for instruction-tuned models (Gemma 2B-IT and Gemma 7B-IT):
-```yaml
-<start_of_turn>user
-knock knock<end_of_turn>
-<start_of_turn>model
-who is there<end_of_turn>
-<start_of_turn>user
-Gemma<end_of_turn>
-<start_of_turn>model
-Gemma who?<end_of_turn>
-``` 
-
-Commands for QLoRA tuning in Vertex AI Training:
-```sh
-gcloud builds submit --tag europe-west4-docker.pkg.dev/argolis-rafaelsanchez-ml-dev/ml-pipelines-repo/gemma-qlora
-python3 custom_training.py 
+Gemma 4 instruction-tuned turn format:
+```xml
+<bos><|turn>user
+Hello<turn|>
+<|turn>model
+Hey there!<turn|>
 ```
 
-> PENDING: Model to be deployed on Vertex AI Prediction.
 
 
 ## References
 
+* [Gemma Documentation](https://ai.google.dev/gemma)
 * Codelab: [Showcasing Agile Safety Classifiers with Gemma](https://codelabs.developers.google.com/codelabs/responsible-ai/agile-classifiers)     
 * Codelab: [Using LIT to Analyze Gemma Models in Keras](https://codelabs.developers.google.com/codelabs/responsible-ai/lit-gemma)
+* Medium article: [Host Your Own System 1 Decision Model: Serving DiffusionGemma 26B on the Gemini Enterprise Agent Platform](https://medium.com/google-cloud/host-your-own-system-1-decision-model-serving-diffusiongemma-26b-on-the-gemini-enterprise-agent-f8bbdaf9ddf8)
